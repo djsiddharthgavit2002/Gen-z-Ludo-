@@ -1,0 +1,6 @@
+{
+  "name": "Voice Ludo",
+  "description": "4-player manual pass-and-play Ludo game with funny player voices, smooth animations, and cloud save.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

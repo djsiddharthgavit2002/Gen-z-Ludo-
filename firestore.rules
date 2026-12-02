@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSavedGame(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.currentPlayerIndex is int && data.currentPlayerIndex >= 0 && data.currentPlayerIndex <= 3 &&
+             data.diceValue is int && data.diceValue >= 0 && data.diceValue <= 6 &&
+             data.hasRolled is bool &&
+             data.winnerIndex is int && data.winnerIndex >= -1 && data.winnerIndex <= 3 &&
+             data.turnCount is int && data.turnCount >= 0 && data.turnCount <= 1000000 &&
+             data.tokenSteps is list && data.tokenSteps.size() == 16 && data.tokenSteps[0] is int &&
+             data.playerNames is list && data.playerNames.size() == 4 && data.playerNames[0] is string &&
+             data.voiceEnabled is bool &&
+             data.voiceVolume is number && data.voiceVolume >= 0 && data.voiceVolume <= 1 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.winnerIndex is int && data.winnerIndex >= 0 && data.winnerIndex <= 3 &&
+             data.winnerName is string && data.winnerName.size() >= 1 && data.winnerName.size() <= 24 &&
+             data.winnerColor in ['RED', 'BLUE', 'GREEN', 'YELLOW'] &&
+             data.playerNames is list && data.playerNames.size() == 4 && data.playerNames[0] is string &&
+             data.turnCount is int && data.turnCount >= 0 && data.turnCount <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/savedGames/{gameId} {
+      allow get: if isOwner(userId) && isValidId(gameId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(gameId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'currentPlayerIndex', 'diceValue', 'hasRolled',
+                         'winnerIndex', 'turnCount', 'tokenSteps', 'playerNames',
+                         'voiceEnabled', 'voiceVolume', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'currentPlayerIndex', 'diceValue', 'hasRolled',
+                         'winnerIndex', 'turnCount', 'tokenSteps', 'playerNames',
+                         'voiceEnabled', 'voiceVolume', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedGame(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(gameId) &&
+                       isValidSavedGame(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'currentPlayerIndex', 'diceValue', 'hasRolled', 'winnerIndex',
+                         'turnCount', 'tokenSteps', 'playerNames', 'voiceEnabled',
+                         'voiceVolume', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(gameId);
+    }
+
+    match /users/{userId}/matchHistory/{matchId} {
+      allow get: if isOwner(userId) && isValidId(matchId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(matchId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'winnerIndex', 'winnerName', 'winnerColor',
+                         'playerNames', 'turnCount', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'winnerIndex', 'winnerName', 'winnerColor',
+                         'playerNames', 'turnCount', 'createdAt'
+                       ]) &&
+                       isValidMatchRecord(incoming());
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(matchId);
+    }
+  }
+}

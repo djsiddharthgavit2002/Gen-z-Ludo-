@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "SavedGame": {
+      "title": "SavedGame",
+      "description": "Active or saved 4-player manual Ludo match state and voice preferences for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "currentPlayerIndex": {
+          "type": "integer",
+          "description": "Index of the active player (0=Red, 1=Blue, 2=Green, 3=Yellow)."
+        },
+        "diceValue": {
+          "type": "integer",
+          "description": "Current dice roll value (0 if not yet rolled this turn, or 1..6)."
+        },
+        "hasRolled": {
+          "type": "boolean",
+          "description": "Whether the current player has rolled the dice this turn."
+        },
+        "winnerIndex": {
+          "type": "integer",
+          "description": "Winning player index (0..3) or -1 while the game is ongoing."
+        },
+        "turnCount": {
+          "type": "integer",
+          "description": "Total completed turns in this match."
+        },
+        "tokenSteps": {
+          "type": "string",
+          "description": "Array of 16 integer token step positions (-1=Home, 0..50=Track, 51..55=HomeStretch, 56=Finished)."
+        },
+        "playerNames": {
+          "type": "string",
+          "description": "Array of 4 custom player display names in clockwise order (Red, Blue, Green, Yellow)."
+        },
+        "voiceEnabled": {
+          "type": "boolean",
+          "description": "Whether funny player voice MP3 playback is enabled."
+        },
+        "voiceVolume": {
+          "type": "number",
+          "description": "Voice playback volume between 0.0 and 1.0."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on each update."
+        }
+      },
+      "required": [
+        "userId",
+        "currentPlayerIndex",
+        "diceValue",
+        "hasRolled",
+        "winnerIndex",
+        "turnCount",
+        "tokenSteps",
+        "playerNames",
+        "voiceEnabled",
+        "voiceVolume",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable completed 4-player Ludo match summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "winnerIndex": {
+          "type": "integer",
+          "description": "Winning player index (0..3)."
+        },
+        "winnerName": {
+          "type": "string",
+          "description": "Display name of the winning human player."
+        },
+        "winnerColor": {
+          "type": "string",
+          "enum": ["RED", "BLUE", "GREEN", "YELLOW"],
+          "description": "Color identifier of the winning player."
+        },
+        "playerNames": {
+          "type": "string",
+          "description": "Array of the 4 player names in the match."
+        },
+        "turnCount": {
+          "type": "integer",
+          "description": "Total turns taken to complete the match."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when match ended."
+        }
+      },
+      "required": [
+        "userId",
+        "winnerIndex",
+        "winnerName",
+        "winnerColor",
+        "playerNames",
+        "turnCount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/savedGames/{gameId}": {
+      "schema": {
+        "$ref": "#/entities/SavedGame"
+      },
+      "description": "User-scoped saved Ludo game state and voice settings."
+    },
+    "/users/{userId}/matchHistory/{matchId}": {
+      "schema": {
+        "$ref": "#/entities/MatchRecord"
+      },
+      "description": "User-scoped completed Ludo match history."
+    }
+  }
+}
